@@ -10,7 +10,7 @@ class Smoke(unittest.TestCase):
     def test_readme(self):
         p = os.path.join(ROOT, 'README.md')
         self.assertTrue(os.path.exists(p), 'falta README.md')
-        with open(p, encoding='utf-8', errors='ignore') as f:
+        with open(p, encoding="utf-8", errors="ignore") as f:
             self.assertGreaterEqual(len(f.read()), 500)
 
     def test_python_compila(self):
