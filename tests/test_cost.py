@@ -148,3 +148,25 @@ def test_user_data_directory_override_must_be_absolute(tmp_path, monkeypatch):
     absolute = tmp_path / "custom"
     monkeypatch.setenv("OMNIAGENT_TEST_DATA_DIR", str(absolute))
     assert cost._user_directory("OMNIAGENT_TEST_DATA_DIR", fallback) == absolute
+
+
+def test_month_summary_distinguishes_known_zero_and_unknown(tmp_path, monkeypatch):
+    tracker, log_file = _tracker(tmp_path, monkeypatch)
+    rows = [
+        {"timestamp": "2026-12-01T10:00:00+01:00", "estimated_cost_usd": 1.2},
+        {"timestamp": "2026-12-02T10:00:00+01:00", "estimated_cost_usd": 0},
+        {"timestamp": "2026-12-03T10:00:00+01:00", "estimated_cost_usd": None},
+        {"timestamp": "2026-12-04T10:00:00+01:00", "estimated_cost_usd": float("nan")},
+        {"timestamp": "2026-11-30T10:00:00+01:00", "estimated_cost_usd": 99},
+    ]
+    log_file.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    assert tracker.month_summary("2026-12") == {
+        "month": "2026-12",
+        "requests": 4,
+        "known_estimate_usd": pytest.approx(1.2),
+        "unknown_price_requests": 2,
+    }
+    assert tracker.month_summary("2026-10")["requests"] == 0
+    for bad in ["2026-00", "2026-13", "2026-1", "2026/12", 202612]:
+        with pytest.raises(ValueError, match="YYYY-MM"):
+            tracker.month_summary(bad)

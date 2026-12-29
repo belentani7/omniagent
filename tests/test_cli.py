@@ -139,3 +139,17 @@ def test_provider_list_describes_ollama_model_availability(monkeypatch):
 
     assert result.exit_code == 0, result.output
     assert "configured model installed" in result.output
+
+
+def test_monthly_cost_command_preserves_existing_modes(monkeypatch):
+    tracker = Mock()
+    monkeypatch.setattr(cli, "CostTracker", lambda: tracker)
+    runner = CliRunner()
+    result = runner.invoke(cli.main, ["cost", "--month", "2026-12"])
+    assert result.exit_code == 0, result.output
+    tracker.print_month.assert_called_once_with("2026-12")
+    assert runner.invoke(cli.main, ["cost", "--month", "2026-12", "--summary"]).exit_code == 2
+    assert runner.invoke(cli.main, ["cost", "--summary"]).exit_code == 0
+    tracker.print_summary.assert_called_once()
+    assert runner.invoke(cli.main, ["cost", "--last", "3"]).exit_code == 0
+    tracker.print_last.assert_called_once_with(3)
